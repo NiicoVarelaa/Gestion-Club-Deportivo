@@ -1,87 +1,155 @@
 import { useState, useEffect } from 'react'
 import { motion, useScroll } from 'framer-motion'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Sun, Moon, Menu, X } from 'lucide-react'
 import HeroSection from '@/components/landings/HeroSection'
 import SportsGrid from '@/components/landings/SportsGrid'
 import BenefitsSection from '@/components/landings/BenefitsSection'
 import Footer from '@/components/Footer'
-import { Link } from 'react-router-dom'
-import { ArrowRight, Sun, Moon } from 'lucide-react'
 import { useTheme } from '@/components/ThemeProvider'
+
+const navLinks = [
+  { href: '#deportes', label: 'Deportes' },
+  { href: '#beneficios', label: 'Beneficios' },
+  { to: '/contacto', label: 'Contacto' },
+]
 
 export default function Landing() {
   const [scrolled, setScrolled] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const { theme, toggleTheme } = useTheme()
   const { scrollY } = useScroll()
 
   useEffect(() => {
     const unsubscribe = scrollY.onChange((latest) => {
-      setScrolled(latest > 50)
+      setScrolled(latest > 24)
     })
     return () => unsubscribe()
   }, [scrollY])
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-background">
       <motion.nav
-        initial={{ y: -100, opacity: 0 }}
+        initial={{ y: -80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6, ease: [0.25, 0.1, 0.25, 1] }}
-        className={`fixed top-0 left-0 right-0 z-50 backdrop-blur-xl border-b transition-colors duration-300 ${
+        transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
+        className={`fixed inset-x-0 top-0 z-50 border-b backdrop-blur-xl transition-all duration-300 ${
           scrolled
-            ? 'bg-white/95 dark:bg-gray-950/95 border-gray-200/50 dark:border-gray-800/50 shadow-sm'
-            : 'bg-white/80 dark:bg-gray-950/80 border-gray-200/50 dark:border-gray-800/50'
+            ? 'border-border/60 bg-background/90 shadow-sm'
+            : 'border-transparent bg-background/70'
         }`}
       >
-        <div className="container mx-auto px-6 h-16 flex items-center justify-between">
-          <motion.div
-            className="flex items-center gap-2"
-            whileHover={{ scale: 1.05 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 10 }}
+        <div className="container mx-auto flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5" aria-label="GesClub inicio">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white shadow-sm ring-1 ring-border/60">
+              <img src="/logo.png" alt="" className="h-6 w-auto" />
+            </span>
+            <span className="text-lg font-bold tracking-tight">GesClub</span>
+          </Link>
+
+          <nav
+            aria-label="Navegación principal"
+            className="hidden items-center gap-1 md:flex"
           >
-            <img src="/logo.png" alt="GesClub" className="h-7 w-auto" />
-            <span className="font-bold text-lg hidden sm:block">GesClub</span>
-          </motion.div>
-          <div className="flex items-center gap-4">
+            {navLinks.map((link) =>
+              link.to ? (
+                <Link
+                  key={link.label}
+                  to={link.to}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                >
+                  {link.label}
+                </a>
+              ),
+            )}
+          </nav>
+
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
+              type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
             >
-              {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
+
             <Link
               to="/portal"
-              className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground sm:block"
             >
-              Mi Cuenta
+              Mi cuenta
             </Link>
-            <Link
-              to="/contacto"
-              className="hidden text-sm font-medium text-muted-foreground hover:text-foreground transition-colors sm:block"
-            >
-              Contacto
-            </Link>
+
             <Link
               to="/registro"
-              className="group inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
+              className="group inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               Asociarme
-              <motion.span
-                animate={{ x: [0, 3, 0] }}
-                transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
-              >
-                <ArrowRight className="w-4 h-4" />
-              </motion.span>
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen((open) => !open)}
+              className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
+              aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
           </div>
         </div>
+
+        {menuOpen && (
+          <div className="border-t bg-background px-4 pb-4 pt-2 md:hidden">
+            <nav aria-label="Navegación móvil" className="flex flex-col">
+              {navLinks.map((link) =>
+                link.to ? (
+                  <Link
+                    key={link.label}
+                    to={link.to}
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    {link.label}
+                  </Link>
+                ) : (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    {link.label}
+                  </a>
+                ),
+              )}
+              <Link
+                to="/portal"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                Mi cuenta
+              </Link>
+            </nav>
+          </div>
+        )}
       </motion.nav>
 
-      <div className="pt-16">
+      <main className="pt-16">
         <HeroSection />
         <SportsGrid />
         <BenefitsSection />
-      </div>
+      </main>
 
       <Footer />
     </div>

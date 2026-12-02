@@ -1,241 +1,186 @@
+import { createElement } from 'react'
 import { motion } from 'framer-motion'
+import { Link } from 'react-router-dom'
+import {
+  Activity,
+  ArrowRight,
+  Bike,
+  Dumbbell,
+  Target,
+  Trophy,
+  Users,
+  Waves,
+} from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import { useDeportes } from '@/hooks/useDeportes'
-import { Trophy, Waves, Dumbbell, ArrowRight, Users, Clock, Star } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { CardSkeleton } from '@/components/Skeleton'
+import EmptyState from '@/components/EmptyState'
 
-const featuredSports = [
-  {
-    key: 'futbol',
-    icon: Trophy,
-    gradient: 'from-emerald-500 to-green-600',
-    gradientLight: 'from-emerald-500/10 to-green-600/10',
-    accent: 'text-emerald-500',
-    accentBg: 'bg-emerald-500/10',
-    badge: 'Más popular',
-    features: ['Cancha sintética', 'Torneos internos', '3 turnos semanales'],
-    players: '+120 socios',
-    schedule: 'Lun, Mié, Vie',
-  },
-  {
-    key: 'natacion',
-    icon: Waves,
-    gradient: 'from-blue-500 to-cyan-500',
-    gradientLight: 'from-blue-500/10 to-cyan-500/10',
-    accent: 'text-blue-500',
-    accentBg: 'bg-blue-500/10',
-    badge: 'Nuevo',
-    features: ['Pileta climatizada', 'Clases grupales', 'Nivel libre'],
-    players: '+80 socios',
-    schedule: 'Mar, Jue, Sáb',
-  },
-  {
-    key: 'basquet',
-    icon: Dumbbell,
-    gradient: 'from-orange-500 to-amber-500',
-    gradientLight: 'from-orange-500/10 to-amber-500/10',
-    accent: 'text-orange-500',
-    accentBg: 'bg-orange-500/10',
-    badge: 'Competitivo',
-    features: ['Gimnasio techado', 'Liga interclubes', 'Todas las edades'],
-    players: '+60 socios',
-    schedule: 'Mar, Jue, Vie',
-  },
+const sportIcons = [
+  { match: ['futbol', 'fútbol'], icon: Trophy },
+  { match: ['natacion', 'natación', 'pileta'], icon: Waves },
+  { match: ['basquet', 'básquet', 'basket'], icon: Dumbbell },
+  { match: ['ciclismo', 'bici'], icon: Bike },
+  { match: ['tenis', 'padel', 'pádel'], icon: Target },
+  { match: ['voley', 'vóley', 'volley'], icon: Activity },
 ]
+
+function iconFor(nombre = '') {
+  const key = nombre.toLowerCase()
+  return sportIcons.find(({ match }) => match.some((word) => key.includes(word)))?.icon || Trophy
+}
 
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
-    transition: { staggerChildren: 0.15, delayChildren: 0.2 },
+    transition: { staggerChildren: 0.1, delayChildren: 0.1 },
   },
 }
 
 const cardVariants = {
-  hidden: { opacity: 0, y: 50 },
+  hidden: { opacity: 0, y: 32 },
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.7, ease: [0.25, 0.1, 0.25, 1] },
+    transition: { duration: 0.55, ease: [0.25, 0.1, 0.25, 1] },
   },
 }
 
-function FeaturedCard({ sport, deporte, index }) {
-  const Icon = sport.icon
-  const cuota = deporte?.cuotaMensual ? parseFloat(deporte.cuotaMensual) : 0
-
+function SportCard({ deporte }) {
   return (
-    <motion.div
-      variants={cardVariants}
-      whileHover={{ y: -12 }}
-      className="group relative bg-white dark:bg-gray-900 rounded-3xl overflow-hidden shadow-lg shadow-black/5 dark:shadow-black/20 transition-all duration-500 hover:shadow-2xl hover:shadow-black/10 dark:hover:shadow-black/30"
-    >
-      {/* Header con gradiente */}
-      <div className={`relative bg-gradient-to-br ${sport.gradient} p-8 pb-16 rounded-t-[2rem]`}>
-        {/* Patrón decorativo */}
-        <div className="absolute inset-0 opacity-10 rounded-t-[2rem] overflow-hidden">
-          <svg className="h-full w-full" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id={`pattern-${index}`} width="40" height="40" patternUnits="userSpaceOnUse">
-                <circle cx="20" cy="20" r="2" fill="white" />
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill={`url(#pattern-${index})`} />
-          </svg>
-        </div>
-
-        <div className="relative z-10">
-          <div className="flex items-center justify-between mb-6">
-            <motion.div
-              whileHover={{ scale: 1.1, rotate: 5 }}
-              className="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center"
-            >
-              <Icon className="w-8 h-8 text-white" />
-            </motion.div>
-            <span className="px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-white text-xs font-semibold">
-              {sport.badge}
+    <motion.div variants={cardVariants} className="h-full">
+      <Card className="group relative flex h-full flex-col overflow-hidden transition-shadow hover:shadow-lg">
+        <span
+          className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary to-sidebar-accent"
+          aria-hidden="true"
+        />
+        <CardContent className="flex flex-1 flex-col p-5">
+          <div className="flex items-start justify-between gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+              {createElement(iconFor(deporte.nombre), { className: 'h-6 w-6' })}
+            </span>
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/50 dark:text-emerald-400">
+              Inscripciones abiertas
             </span>
           </div>
 
-          <h3 className="text-2xl font-bold text-white mb-1">{deporte?.nombre || sport.key}</h3>
-          <p className="text-white/80 text-sm line-clamp-2">
-            {deporte?.descripcion || 'Entrená, competí y disfrutá con nosotros.'}
+          <h3 className="mt-4 text-lg font-semibold tracking-tight">{deporte.nombre}</h3>
+          <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm text-muted-foreground">
+            {deporte.descripcion || 'Sumate a esta disciplina y entrená con el club.'}
           </p>
-        </div>
-      </div>
 
-      {/* Contenido */}
-      <div className="px-8 pt-6 pb-8 space-y-6">
-        {/* Precio */}
-        <div className="flex items-baseline gap-1">
-          <span className={`text-3xl font-extrabold tracking-tight ${sport.accent}`}>
-            {formatCurrency(cuota)}
-          </span>
-          <span className="text-muted-foreground text-xs">/mes</span>
-        </div>
-
-        {/* Features */}
-        <div className="space-y-3">
-          {sport.features.map((feature) => (
-            <div key={feature} className="flex items-center gap-3">
-              <div className={`w-5 h-5 rounded-full ${sport.accentBg} flex items-center justify-center shrink-0`}>
-                <Star className={`w-3 h-3 ${sport.accent}`} />
-              </div>
-              <span className="text-sm text-gray-600 dark:text-gray-400">{feature}</span>
+          <div className="mt-4 flex items-end justify-between gap-3 border-t pt-4">
+            <div>
+              <p className="text-xl font-bold tabular-nums">
+                {formatCurrency(parseFloat(deporte.cuotaMensual) || 0)}
+              </p>
+              <p className="text-[11px] text-muted-foreground">cuota mensual</p>
             </div>
-          ))}
-        </div>
-
-        {/* Info extra */}
-        <div className="flex items-center gap-4 pt-2">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Users className="w-4 h-4" />
-            <span>{sport.players}</span>
+            <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Users className="h-4 w-4" />
+              <span className="tabular-nums">{deporte._count?.inscripciones || 0}</span>
+            </span>
           </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Clock className="w-4 h-4" />
-            <span>{sport.schedule}</span>
-          </div>
-        </div>
 
-        {/* CTA */}
-        <a
-          href="/registro"
-          className={`group/btn inline-flex items-center justify-center gap-2 w-full py-3 rounded-xl bg-gradient-to-r ${sport.gradient} text-white font-semibold text-sm transition-all hover:shadow-lg hover:opacity-90`}
-        >
-          Quiero inscribirme
-          <motion.span
-            animate={{ x: [0, 4, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+          <Link
+            to="/registro"
+            className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl border border-input px-4 py-2.5 text-sm font-semibold transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <ArrowRight className="w-4 h-4" />
-          </motion.span>
-        </a>
-      </div>
+            Quiero inscribirme
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        </CardContent>
+      </Card>
     </motion.div>
   )
 }
 
 export default function SportsGrid() {
-  const { data: deportes, isLoading } = useDeportes({ activo: 'true' })
-
-  const getDeporte = (key) => {
-    if (!deportes || deportes.length === 0) return null
-    return deportes.find((d) => d.nombre.toLowerCase().includes(key))
-  }
-
-  if (isLoading) {
-    return (
-      <section id="deportes" className="py-24 bg-gray-50 dark:bg-gray-950">
-        <div className="container mx-auto px-6">
-          <h2 className="text-3xl md:text-5xl font-bold text-center mb-16">
-            Nuestras <span className="text-primary">Disciplinas</span>
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="h-96 rounded-3xl bg-gray-200 dark:bg-gray-800 animate-pulse" />
-            ))}
-          </div>
-        </div>
-      </section>
-    )
-  }
+  const { data: deportes = [], isLoading, isError, refetch } = useDeportes({ activo: 'true' })
 
   return (
-    <section id="deportes" className="py-24 bg-gray-50 dark:bg-gray-950">
-      <div className="container mx-auto px-6">
+    <section id="deportes" className="scroll-mt-16 bg-muted/40 py-16 sm:py-20 lg:py-24">
+      <div className="container mx-auto px-4 sm:px-6">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-100px' }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
+          transition={{ duration: 0.5 }}
+          className="mx-auto max-w-2xl text-center"
         >
-          <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-semibold mb-4">
-            Disciplinas destacadas
+          <span className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1 text-xs font-semibold text-primary shadow-sm">
+            <Trophy className="h-3.5 w-3.5" />
+            Nuestras disciplinas
           </span>
-          <h2 className="text-3xl md:text-5xl font-bold mb-4">
+          <h2 className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl">
             Elegí tu <span className="text-primary">deporte</span>
           </h2>
-          <p className="text-muted-foreground max-w-xl mx-auto">
-            Nuestras disciplinas más elegidas por los socios. Todas incluyen acceso a instalaciones y equipamiento.
+          <p className="mt-3 text-muted-foreground">
+            Estas son las disciplinas activas del club. Todas incluyen acceso a las instalaciones y
+            acompañamiento de profesores.
           </p>
         </motion.div>
 
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-50px' }}
-          className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto"
-        >
-          {featuredSports.map((sport, index) => (
-            <FeaturedCard
-              key={sport.key}
-              sport={sport}
-              deporte={getDeporte(sport.key)}
-              index={index}
-            />
-          ))}
-        </motion.div>
+        <div className="mt-12">
+          {isLoading ? (
+            <CardSkeleton count={6} />
+          ) : isError ? (
+            <Card>
+              <EmptyState
+                icon={Trophy}
+                title="No pudimos cargar las disciplinas"
+                description="Revisá tu conexión e intentá de nuevo."
+                action={{ label: 'Reintentar', onClick: () => refetch() }}
+                className="py-14"
+              />
+            </Card>
+          ) : deportes.length === 0 ? (
+            <Card>
+              <EmptyState
+                icon={Trophy}
+                title="Todavía no hay disciplinas publicadas"
+                description="Escribinos y te contamos qué actividades están disponibles."
+                action={{ label: 'Contactarnos', href: '/contacto' }}
+                className="py-14"
+              />
+            </Card>
+          ) : (
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, margin: '-50px' }}
+              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {deportes.slice(0, 6).map((deporte) => (
+                <SportCard key={deporte.id} deporte={deporte} />
+              ))}
+            </motion.div>
+          )}
+        </div>
 
-        {/* CTA inferior */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ delay: 0.6 }}
-          className="text-center mt-16"
+          transition={{ delay: 0.2 }}
+          className="mt-12 flex flex-col items-center justify-center gap-3 rounded-2xl border bg-background p-6 text-center sm:flex-row sm:justify-between sm:text-left"
         >
-          <p className="text-muted-foreground mb-4">
-            ¿Querés ver todas las disciplinas disponibles?
-          </p>
-          <a
-            href="/registro"
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border-2 border-gray-200 dark:border-gray-700 text-foreground font-semibold hover:border-primary hover:text-primary transition-colors"
-          >
-            Ver todas las actividades
-            <ArrowRight className="w-4 h-4" />
-          </a>
+          <div>
+            <p className="font-semibold">¿Querés ver todas las actividades?</p>
+            <p className="text-sm text-muted-foreground">
+              Creá tu cuenta y elegí las disciplinas que quieras.
+            </p>
+          </div>
+          <Button asChild>
+            <Link to="/registro">
+              Empezar ahora
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </Button>
         </motion.div>
       </div>
     </section>
