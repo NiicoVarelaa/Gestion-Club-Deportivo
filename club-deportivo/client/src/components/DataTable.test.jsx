@@ -15,6 +15,14 @@ describe('DataTable', () => {
     expect(screen.getByText('No hay datos')).toBeInTheDocument()
   })
 
+  it('shows an error state and triggers the retry action', () => {
+    const onRetry = vi.fn()
+    render(<DataTable loading={false} error onRetry={onRetry} isEmpty={false} />)
+    expect(screen.getByText('No pudimos cargar los datos')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(onRetry).toHaveBeenCalled()
+  })
+
   it('renders children when there is data', () => {
     render(
       <DataTable loading={false} isEmpty={false}>

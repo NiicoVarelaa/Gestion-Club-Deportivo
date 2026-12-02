@@ -3,9 +3,9 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import Skeleton from '@/components/Skeleton'
 import EmptyState from '@/components/EmptyState'
-import PortalPageHeader from '@/components/portal/PortalPageHeader'
-import StatCard from '@/components/portal/StatCard'
-import EstadoPagoBadge from '@/components/portal/EstadoPagoBadge'
+import PageHeader from '@/components/PageHeader'
+import StatCard from '@/components/StatCard'
+import EstadoPagoBadge from '@/components/EstadoPagoBadge'
 import { formatCurrency, formatDate, cn, MESES } from '@/lib/utils'
 import {
   AlertTriangle,
@@ -129,7 +129,7 @@ export default function PortalDashboard() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PortalPageHeader
+      <PageHeader
         title={`Hola, ${socio?.nombre || 'socio'}`}
         description={`Este es el resumen de tu cuenta en ${periodo}.`}
         actions={

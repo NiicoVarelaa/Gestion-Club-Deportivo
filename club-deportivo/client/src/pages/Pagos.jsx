@@ -3,15 +3,23 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { toast } from 'sonner'
 import { pagoSchema } from '@/schemas'
-import { Plus, AlertTriangle, CheckCircle, Clock, RefreshCw, CreditCard, FileDown } from 'lucide-react'
-import { formatCurrency, formatDate, MESES, selectClassName } from '@/lib/utils'
+import {
+  Plus,
+  AlertTriangle,
+  RefreshCw,
+  CreditCard,
+  FileDown,
+  Loader2,
+} from 'lucide-react'
+import { formatCurrency, formatDate, MESES, selectClassName, cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -25,23 +33,13 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import DataTable from '@/components/DataTable'
+import PageHeader from '@/components/PageHeader'
+import EstadoPagoBadge from '@/components/EstadoPagoBadge'
 import SocioSelect from '@/components/SocioSelect'
 import { exportToPDF, exportToExcel, pagosExportColumns, formatPagoForExport } from '@/lib/export'
 import { usePagos, useDeudas, useCreatePago, useGenerateCuotas } from '@/hooks/usePagos'
 import { useSocioOptions } from '@/hooks/useSocios'
 import { useDeportes } from '@/hooks/useDeportes'
-
-const estadoIcon = {
-  PAGADO: CheckCircle,
-  PENDIENTE: Clock,
-  VENCIDO: AlertTriangle,
-}
-
-const estadoVariant = {
-  PAGADO: 'default',
-  PENDIENTE: 'secondary',
-  VENCIDO: 'destructive',
-}
 
 const FILTROS = [
   { value: '', label: 'Todos' },
@@ -49,6 +47,10 @@ const FILTROS = [
   { value: 'VENCIDO', label: 'Vencidos' },
   { value: 'PAGADO', label: 'Pagados' },
 ]
+
+function initials(socio) {
+  return `${socio?.nombre?.[0] || ''}${socio?.apellido?.[0] || ''}`.toUpperCase() || '?'
+}
 
 export default function Pagos() {
   const [modalOpen, setModalOpen] = useState(false)
@@ -62,7 +64,11 @@ export default function Pagos() {
   const currentMes = now.getMonth() + 1
   const currentAnio = now.getFullYear()
 
-  const { data: pagosData, isLoading } = usePagos({ estado: filterEstado, page, limit })
+  const { data: pagosData, isLoading, isError, refetch } = usePagos({
+    estado: filterEstado,
+    page,
+    limit,
+  })
 
   const { data: sociosList = [] } = useSocioOptions()
   const { data: deportesList = [] } = useDeportes({ activo: 'true' })
@@ -107,6 +113,7 @@ export default function Pagos() {
 
   const pagos = pagosData?.data || []
   const pagination = pagosData?.pagination
+  const total = pagination?.total ?? pagos.length
 
   const resetDialog = () => {
     reset()
@@ -130,54 +137,101 @@ export default function Pagos() {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Pagos</h1>
-          <p className="text-muted-foreground">Gestion de cuotas y pagos</p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={pagos.length === 0}>
-            <FileDown className="h-4 w-4" />
-            PDF
-          </Button>
-          <Button variant="outline" size="sm" onClick={handleExportExcel} disabled={pagos.length === 0}>
-            <FileDown className="h-4 w-4" />
-            Excel
-          </Button>
-          <Button variant="secondary" onClick={() => generateMutation.mutate()} size="sm">
-            <RefreshCw className="h-4 w-4" />
-            Generar Cuotas
-          </Button>
-          <Button onClick={() => { resetDialog(); setModalOpen(true) }} size="sm">
-            <Plus className="h-4 w-4" />
-            Registrar Pago
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Panel administrativo"
+        title="Pagos"
+        description="Gestión de cuotas, cobros y vencimientos del club."
+        actions={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportPDF}
+              disabled={pagos.length === 0}
+            >
+              <FileDown className="h-4 w-4" />
+              PDF
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportExcel}
+              disabled={pagos.length === 0}
+            >
+              <FileDown className="h-4 w-4" />
+              Excel
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => generateMutation.mutate()}
+              disabled={generateMutation.isPending}
+            >
+              <RefreshCw
+                className={cn('h-4 w-4', generateMutation.isPending && 'animate-spin')}
+              />
+              Generar cuotas
+            </Button>
+            <Button
+              size="sm"
+              onClick={() => {
+                resetDialog()
+                setModalOpen(true)
+              }}
+            >
+              <Plus className="h-4 w-4" />
+              Registrar pago
+            </Button>
+          </>
+        }
+      />
 
-      <div className="flex gap-1.5 overflow-x-auto pb-1">
-        {FILTROS.map(({ value, label }) => (
-          <Button
-            key={value}
-            variant={filterEstado === value ? 'default' : 'outline'}
-            size="sm"
-            onClick={() => { setFilterEstado(value); setPage(1) }}
-            className="shrink-0"
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0"
+            role="group"
+            aria-label="Filtrar pagos por estado"
           >
-            {label}
-          </Button>
-        ))}
-      </div>
+            {FILTROS.map(({ value, label }) => (
+              <Button
+                key={value}
+                variant={filterEstado === value ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => {
+                  setFilterEstado(value)
+                  setPage(1)
+                }}
+                aria-pressed={filterEstado === value}
+                className="shrink-0 rounded-full"
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+
+          <p className="text-sm text-muted-foreground">
+            Mostrando <span className="font-semibold text-foreground">{pagos.length}</span> de{' '}
+            <span className="font-semibold text-foreground">{total}</span> pagos
+          </p>
+        </CardContent>
+      </Card>
 
       <DataTable
         loading={isLoading}
+        error={isError}
+        onRetry={refetch}
         skeleton={{ rows: 8, cols: 6 }}
         isEmpty={pagos.length === 0}
         emptyState={{
           icon: CreditCard,
           title: 'No hay pagos registrados',
-          description: filterEstado ? 'No hay pagos con ese estado.' : 'Todavia no se registraron pagos en el sistema.',
-          action: !filterEstado ? { label: 'Generar Cuotas', onClick: () => generateMutation.mutate() } : undefined,
+          description: filterEstado
+            ? 'No hay pagos con ese estado.'
+            : 'Todavía no se registraron pagos en el sistema.',
+          action: !filterEstado
+            ? { label: 'Generar cuotas', onClick: () => generateMutation.mutate() }
+            : undefined,
         }}
         pagination={pagination}
         onPageChange={setPage}
@@ -190,45 +244,56 @@ export default function Pagos() {
               <TableHead>Periodo</TableHead>
               <TableHead>Monto</TableHead>
               <TableHead>Estado</TableHead>
-              <TableHead className="hidden md:table-cell">Fecha Pago</TableHead>
+              <TableHead className="hidden md:table-cell">Fecha de pago</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {pagos.map((pago) => {
-              const Icon = estadoIcon[pago.estado]
-              const iconColor = pago.estado === 'PAGADO' ? 'text-emerald-600' : pago.estado === 'PENDIENTE' ? 'text-amber-600' : 'text-destructive'
-              return (
-                <TableRow key={pago.id}>
-                  <TableCell className="font-medium">
-                    {pago.socio?.nombre} {pago.socio?.apellido}
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">{pago.deporte?.nombre}</TableCell>
-                  <TableCell className="text-muted-foreground whitespace-nowrap">
-                    {MESES[pago.mes - 1]?.slice(0, 3)} {pago.anio}
-                  </TableCell>
-                  <TableCell className="font-medium">
-                    {formatCurrency(pago.monto)}
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={estadoVariant[pago.estado]} className="gap-1">
-                      <Icon className={`h-3 w-3 ${iconColor}`} />
-                      <span className="hidden xs:inline">{pago.estado}</span>
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell text-muted-foreground">
-                    {pago.fechaPago ? formatDate(pago.fechaPago) : '-'}
-                  </TableCell>
-                </TableRow>
-              )
-            })}
+            {pagos.map((pago) => (
+              <TableRow key={pago.id}>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                      {initials(pago.socio)}
+                    </span>
+                    <span className="truncate font-medium">
+                      {pago.socio?.nombre} {pago.socio?.apellido}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell className="hidden text-muted-foreground sm:table-cell">
+                  {pago.deporte?.nombre || '—'}
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground">
+                  {MESES[pago.mes - 1]?.slice(0, 3)} {pago.anio}
+                </TableCell>
+                <TableCell className="whitespace-nowrap font-semibold tabular-nums">
+                  {formatCurrency(pago.monto)}
+                </TableCell>
+                <TableCell>
+                  <EstadoPagoBadge estado={pago.estado} />
+                </TableCell>
+                <TableCell className="hidden whitespace-nowrap text-muted-foreground md:table-cell">
+                  {pago.fechaPago ? formatDate(pago.fechaPago) : '—'}
+                </TableCell>
+              </TableRow>
+            ))}
           </TableBody>
         </Table>
       </DataTable>
 
-      <Dialog open={modalOpen} onOpenChange={(open) => { setModalOpen(open); if (!open) resetDialog() }}>
-        <DialogContent className="sm:max-w-lg">
+      <Dialog
+        open={modalOpen}
+        onOpenChange={(open) => {
+          setModalOpen(open)
+          if (!open) resetDialog()
+        }}
+      >
+        <DialogContent className="sm:max-w-lg sm:rounded-2xl">
           <DialogHeader>
-            <DialogTitle>Registrar Pago</DialogTitle>
+            <DialogTitle>Registrar pago</DialogTitle>
+            <DialogDescription>
+              Cargá el cobro de una cuota y quedará reflejado en la cuenta del socio.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -242,13 +307,24 @@ export default function Pagos() {
               />
               <div className="space-y-2">
                 <Label htmlFor="deporteId">Deporte</Label>
-                <select id="deporteId" {...register('deporteId')} className={selectClassName} defaultValue="">
-                  <option value="" disabled>Seleccionar deporte</option>
+                <select
+                  id="deporteId"
+                  {...register('deporteId')}
+                  className={selectClassName}
+                  defaultValue=""
+                >
+                  <option value="" disabled>
+                    Seleccionar deporte
+                  </option>
                   {deportesList.map((d) => (
-                    <option key={d.id} value={d.id}>{d.nombre}</option>
+                    <option key={d.id} value={d.id}>
+                      {d.nombre}
+                    </option>
                   ))}
                 </select>
-                {errors.deporteId && <p className="text-sm text-destructive">{errors.deporteId.message}</p>}
+                {errors.deporteId && (
+                  <p className="text-xs text-destructive">{errors.deporteId.message}</p>
+                )}
               </div>
             </div>
 
@@ -257,29 +333,46 @@ export default function Pagos() {
                 <Label htmlFor="mes">Mes</Label>
                 <select id="mes" {...register('mes')} className={selectClassName}>
                   {MESES.map((mes, i) => (
-                    <option key={i} value={i + 1}>{mes.slice(0, 3)}</option>
+                    <option key={i} value={i + 1}>
+                      {mes.slice(0, 3)}
+                    </option>
                   ))}
                 </select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="anio">Anio</Label>
-                <Input id="anio" type="number" {...register('anio')} />
+                <Label htmlFor="anio">Año</Label>
+                <Input id="anio" type="number" className="h-10 rounded-xl" {...register('anio')} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="monto">Monto ($)</Label>
-                <Input id="monto" type="number" step="0.01" {...register('monto')} />
-                {errors.monto && <p className="text-sm text-destructive">{errors.monto.message}</p>}
+                <Input
+                  id="monto"
+                  type="number"
+                  step="0.01"
+                  className="h-10 rounded-xl"
+                  {...register('monto')}
+                />
+                {errors.monto && (
+                  <p className="text-xs text-destructive">{errors.monto.message}</p>
+                )}
               </div>
             </div>
 
-            {deudas && deudas.deudasPorDeporte.length > 0 && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 sm:p-4">
-                <h4 className="mb-2 text-sm font-medium text-amber-800">Deudas pendientes del socio:</h4>
-                <div className="space-y-1">
+            {deudas?.deudasPorDeporte?.length > 0 && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-900/60 dark:bg-amber-950/40">
+                <div className="mb-2 flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <h4 className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+                    Deudas pendientes del socio
+                  </h4>
+                </div>
+                <div className="space-y-1.5">
                   {deudas.deudasPorDeporte.map((d) => (
-                    <div key={d.deporteId} className="flex justify-between text-sm">
-                      <span>{d.deporteNombre}</span>
-                      <span className="font-medium">{formatCurrency(d.totalDeuda)} ({d.cantidadMeses} meses)</span>
+                    <div key={d.deporteId} className="flex justify-between gap-3 text-sm">
+                      <span className="text-amber-800 dark:text-amber-300">{d.deporteNombre}</span>
+                      <span className="font-medium tabular-nums text-amber-900 dark:text-amber-200">
+                        {formatCurrency(d.totalDeuda)} ({d.cantidadMeses} meses)
+                      </span>
                     </div>
                   ))}
                 </div>
@@ -287,11 +380,24 @@ export default function Pagos() {
             )}
 
             <DialogFooter className="flex-col-reverse gap-2 sm:flex-row">
-              <Button type="button" variant="secondary" onClick={() => { setModalOpen(false); resetDialog() }}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setModalOpen(false)
+                  resetDialog()
+                }}
+                disabled={createMutation.isPending}
+              >
                 Cancelar
               </Button>
-              <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700">
-                Registrar Pago
+              <Button
+                type="submit"
+                disabled={createMutation.isPending}
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
+                {createMutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                Registrar pago
               </Button>
             </DialogFooter>
           </form>

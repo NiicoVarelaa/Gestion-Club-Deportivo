@@ -1,11 +1,16 @@
 import { useState } from 'react'
+import { X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 function filterSocios(socios, searchTerm) {
   return socios.filter((s) =>
-    `${s.nombre} ${s.apellido}`.toLowerCase().includes(searchTerm.toLowerCase())
+    `${s.nombre} ${s.apellido}`.toLowerCase().includes(searchTerm.toLowerCase()),
   )
+}
+
+function initials(socio) {
+  return `${socio?.nombre?.[0] || ''}${socio?.apellido?.[0] || ''}`.toUpperCase()
 }
 
 export default function SocioSelect({ socios = [], value, onSelect, onClear, error }) {
@@ -34,33 +39,48 @@ export default function SocioSelect({ socios = [], value, onSelect, onClear, err
           id="socioSearch"
           placeholder="Buscar socio por nombre o apellido..."
           value={searchTerm}
-          onChange={(e) => { setSearchTerm(e.target.value); setDropdownOpen(true) }}
+          onChange={(e) => {
+            setSearchTerm(e.target.value)
+            setDropdownOpen(true)
+          }}
           onFocus={() => setDropdownOpen(true)}
           onBlur={() => setTimeout(() => setDropdownOpen(false), 200)}
+          className="h-10 rounded-xl pr-9"
         />
         {value && (
           <button
             type="button"
             onClick={clearSocio}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Quitar socio seleccionado"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            ✕
+            <X className="h-4 w-4" />
           </button>
         )}
         {dropdownOpen && (
-          <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover shadow-md max-h-48 overflow-y-auto">
+          <div className="absolute z-50 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border bg-popover p-1 shadow-lg">
             {filteredSocios.length === 0 ? (
               <p className="px-3 py-2 text-sm text-muted-foreground">Sin resultados</p>
             ) : (
-              filteredSocios.map((s) => (
+              filteredSocios.map((socio) => (
                 <button
-                  key={s.id}
+                  key={socio.id}
                   type="button"
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-accent transition-colors"
-                  onMouseDown={(e) => { e.preventDefault(); selectSocio(s) }}
+                  className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm transition-colors hover:bg-accent"
+                  onMouseDown={(e) => {
+                    e.preventDefault()
+                    selectSocio(socio)
+                  }}
                 >
-                  {s.nombre} {s.apellido}
-                  <span className="ml-2 text-xs text-muted-foreground">DNI {s.dni}</span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                    {initials(socio)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">
+                      {socio.nombre} {socio.apellido}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">DNI {socio.dni}</span>
+                  </span>
                 </button>
               ))
             )}

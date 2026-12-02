@@ -2,8 +2,8 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import Skeleton from '@/components/Skeleton'
 import EmptyState from '@/components/EmptyState'
-import PortalPageHeader from '@/components/portal/PortalPageHeader'
-import StatCard from '@/components/portal/StatCard'
+import PageHeader from '@/components/PageHeader'
+import StatCard from '@/components/StatCard'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { Calendar, Dumbbell, Wallet } from 'lucide-react'
 import { usePortalData } from '@/hooks/usePortal'
@@ -28,7 +28,7 @@ export default function PortalDeportes() {
   if (!deportes.length) {
     return (
       <div className="space-y-5 sm:space-y-6">
-        <PortalPageHeader
+        <PageHeader
           title="Mis deportes"
           description="Disciplinas en las que estás inscripto y su cuota mensual."
         />
@@ -48,7 +48,7 @@ export default function PortalDeportes() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PortalPageHeader
+      <PageHeader
         title="Mis deportes"
         description="Disciplinas en las que estás inscripto y su cuota mensual."
       />

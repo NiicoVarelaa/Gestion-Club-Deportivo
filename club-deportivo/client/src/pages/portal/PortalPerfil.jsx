@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import Skeleton from '@/components/Skeleton'
 import EmptyState from '@/components/EmptyState'
-import PortalPageHeader from '@/components/portal/PortalPageHeader'
+import PageHeader from '@/components/PageHeader'
 import { cn, formatDate } from '@/lib/utils'
 import {
   Badge as BadgeIcon,
@@ -103,7 +103,7 @@ export default function PortalPerfil() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PortalPageHeader
+      <PageHeader
         title="Mi perfil"
         description="Revisá tus datos personales y actualizá tu información de contacto."
         actions={

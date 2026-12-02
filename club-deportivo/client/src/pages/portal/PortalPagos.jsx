@@ -3,9 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Progress } from '@/components/ui/progress'
 import Skeleton from '@/components/Skeleton'
 import EmptyState from '@/components/EmptyState'
-import PortalPageHeader from '@/components/portal/PortalPageHeader'
-import StatCard from '@/components/portal/StatCard'
-import EstadoPagoBadge from '@/components/portal/EstadoPagoBadge'
+import PageHeader from '@/components/PageHeader'
+import StatCard from '@/components/StatCard'
+import EstadoPagoBadge from '@/components/EstadoPagoBadge'
 import { formatCurrency, cn, MESES } from '@/lib/utils'
 import {
   AlertTriangle,
@@ -108,7 +108,7 @@ export default function PortalPagos() {
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      <PortalPageHeader
+      <PageHeader
         title="Mis pagos"
         description={`Consultá el historial de cuotas y el estado de tu cuenta en ${anioActual}.`}
       />
